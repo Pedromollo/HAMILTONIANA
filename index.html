@@ -217,6 +217,8 @@
       font-size: 0.86rem;
       box-shadow: var(--shadow-sm);
       transition: transform 0.08s ease, box-shadow 0.08s ease;
+      text-decoration: none;
+      text-align: center;
     }
 
     .btn:active {
@@ -737,6 +739,12 @@
       .field-row { grid-template-columns: 1fr; }
     }
 
+    .field-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
     .error-text {
       color: var(--danger);
       font-size: 0.78rem;
@@ -813,7 +821,7 @@
       color: var(--ink);
     }
 
-    /* Painel do Comprovante em PDF (substitui a prévia de texto) */
+    /* Painel do Comprovante em PDF */
     .pdf-panel {
       background: var(--bg-card);
       border: 2px solid var(--ink);
@@ -901,6 +909,32 @@
       border: 1px solid var(--ok);
       border-radius: 5px;
       padding: 6px 8px;
+      line-height: 1.38;
+    }
+
+    .pdf-ready-tag.warn {
+      color: #7A5800;
+      background: #FFF8E1;
+      border-color: var(--gold-dark);
+    }
+
+    /* Bloco de compartilhamento direto liberado apenas após confirmação */
+    .confirm-share-box {
+      background: #EBF7EF;
+      border: 1.5px solid var(--ok);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .confirm-share-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ok);
+      line-height: 1.35;
+      word-break: break-word;
     }
 
     .lightbox-stage {
@@ -1086,8 +1120,8 @@
         <!-- Dados do comprador -->
         <div class="field">
           <label for="buyerName">Nome completo *</label>
-          <input type="text" id="buyerName" placeholder="Ex.: Ana Clara Silva" autocomplete="name" />
-          <div class="error-text hidden" id="buyerNameError">Informe seu nome completo para gerar o PDF do pedido.</div>
+          <input type="text" id="buyerName" placeholder="Ex.: Ana Clara Silva" autocomplete="name" required aria-required="true" />
+          <div class="error-text hidden" id="buyerNameError">Informe seu nome completo para confirmar o pedido.</div>
         </div>
 
         <div class="field-row">
@@ -1098,7 +1132,7 @@
           <div class="field">
             <label for="buyerWhats">WhatsApp para retorno *</label>
             <input type="tel" id="buyerWhats" placeholder="Ex.: (62) 99999-9999" autocomplete="tel" inputmode="tel" required aria-required="true" />
-            <div class="error-text hidden" id="buyerWhatsError">Informe seu WhatsApp com DDD para gerar o PDF do pedido.</div>
+            <div class="error-text hidden" id="buyerWhatsError">Informe seu WhatsApp com DDD para confirmar o pedido.</div>
           </div>
         </div>
 
@@ -1113,8 +1147,10 @@
             </select>
           </div>
           <div class="field">
-            <label for="comissarioSelect">Comissário</label>
-            <select id="comissarioSelect"></select>
+            <label for="comissarioSelect">Comissário *</label>
+            <select id="comissarioSelect" required aria-required="true"></select>
+            <div class="field-hint hidden" id="comissarioHint"></div>
+            <div class="error-text hidden" id="comissarioError">Selecione um comissário para confirmar o pedido.</div>
           </div>
         </div>
 
@@ -1123,24 +1159,29 @@
           <textarea id="buyerNotes" placeholder="Ex.: retirar no IF-UFG ou dúvida sobre tamanho"></textarea>
         </div>
 
-        <!-- Comprovante em PDF (substitui a antiga caixa de prévia de texto) -->
+        <!-- Confirmação e comprovante em PDF -->
         <div class="field">
-          <label>Comprovante do pedido em PDF</label>
+          <label>Confirmação e comprovante em PDF</label>
           <div class="pdf-panel">
             <div class="pdf-panel-top">
               <div class="pdf-icon" aria-hidden="true">PDF<span>A4</span></div>
               <div class="pdf-file-info">
                 <div class="pdf-file-name" id="pdfFileName">pedido-HAM-0000-0000.pdf</div>
-                <div class="pdf-file-meta" id="pdfFileMeta">0 item(ns) · R$ 0,00</div>
+                <div class="pdf-file-meta" id="pdfFileMeta">0 peça(s) · R$ 0,00</div>
               </div>
             </div>
             <p class="pdf-steps">
-              <strong>Como enviar:</strong> gere o PDF com todos os itens, tamanhos e personalizações. Depois abra o WhatsApp do comissário e anexe o arquivo (o link do WhatsApp não anexa PDF sozinho).
+              <strong>Como enviar:</strong> preencha nome, WhatsApp e escolha um comissário obrigatório. Ao confirmar, o PDF é gerado e surge logo abaixo o link direto para compartilhar com o comissário escolhido (o link do WhatsApp não anexa PDF sozinho).
             </p>
             <div class="pdf-ready-tag hidden" id="pdfReadyTag"></div>
             <div class="pdf-actions">
-              <button type="button" class="btn btn-gold btn-block" id="btnDownloadPdf">Gerar e Baixar PDF do Pedido</button>
-              <button type="button" class="btn btn-ok btn-block hidden" id="btnSharePdf">Compartilhar PDF direto (WhatsApp / Apps)</button>
+              <button type="button" class="btn btn-gold btn-block" id="btnDownloadPdf">Confirmar pedido e gerar PDF</button>
+            </div>
+            <div class="confirm-share-box hidden" id="confirmShareBox">
+              <div class="confirm-share-title" id="confirmShareTitle"></div>
+              <a class="btn btn-ok btn-block" id="confirmWhatsLink" href="#" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp do Comissário</a>
+              <button type="button" class="btn btn-sm btn-soft btn-block" id="btnCopyWhatsLink">Copiar link do WhatsApp</button>
+              <button type="button" class="btn btn-sm btn-block hidden" id="btnSharePdf">Compartilhar arquivo PDF (escolher contato)</button>
             </div>
           </div>
         </div>
@@ -1153,7 +1194,7 @@
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-sm btn-soft" id="btnCopyCode">Copiar código</button>
-          <button type="button" class="btn btn-sm btn-ok" id="btnSendWhats">Abrir WhatsApp do Comissário</button>
+          <a class="btn btn-sm btn-ok hidden" id="btnSendWhats" href="#" target="_blank" rel="noopener noreferrer">Abrir WhatsApp do Comissário</a>
         </div>
       </div>
     </div>
@@ -1242,6 +1283,8 @@
             .jpg, .jpeg, .png e .webp.
           - Em "comissarios", adicione objetos no formato:
             { nome: "Nome", whats: "5562999999999" }
+            ATENÇÃO: a escolha de comissário é obrigatória para confirmar o pedido.
+            Preencha esta lista antes de publicar o link geral.
        3. Clique em "Commit changes" para publicar para todo mundo.
        ===================================================================== */
     const DEFAULT_CONFIG = Object.freeze({
@@ -1253,7 +1296,8 @@
       comboCanecaTirantePreco: 35,
       comboDiretoriaPreco: 33,
       comissarios: Object.freeze([
-        // Exemplo: { nome: "Nome do Comissário", whats: "5562999999999" }
+        // Adicione aqui os comissários confirmados antes de publicar o link geral:
+        // { nome: "Nome do Comissário", whats: "5562999999999" }
       ]),
       produtos: Object.freeze([
         // Vestíveis (8 itens — tamanhos: PP, P, M, G, GG, EXG, G2, G4)
@@ -1266,12 +1310,12 @@
         Object.freeze({ id: "short-doll-offwhite", nome: "Short Doll Off-White", categoria: "Vestível", precoVenda: 50, precoDiretoria: null, isRef: true, refLabel: "Ref. mar/2026", personalizavel: false, fotos: Object.freeze(["fotos/short-doll"]) }),
         Object.freeze({ id: "samba-cancao-preta", nome: "Samba-Canção Preta", categoria: "Vestível", precoVenda: 50, precoDiretoria: null, isRef: true, refLabel: "Ref. mar/2026", personalizavel: false, fotos: Object.freeze(["fotos/short-samba"]) }),
         // Acessórios (7 itens — quantidade direta)
-        Object.freeze({ id: "meia-cano-largo", nome: "Meia Cano Largo", categoria: "Acessório", precoVenda: null, precoDiretoria: null, isRef: false, refLabel: "Preço a confirmar", personalizavel: false, fotos: Object.freeze([]) }),
+        Object.freeze({ id: "meia-cano-largo", nome: "Meia Cano Largo", categoria: "Acessório", precoVenda: null, precoDiretoria: null, isRef: false, refLabel: "Preço a confirmar", personalizavel: false, fotos: Object.freeze(["fotos/meia-miau"]) }),
         Object.freeze({ id: "shoulder-bag", nome: "Shoulder Bag", categoria: "Acessório", precoVenda: null, precoDiretoria: null, isRef: false, refLabel: "Preço a confirmar", personalizavel: false, fotos: Object.freeze(["fotos/slhoulder-bag"]) }),
         Object.freeze({ id: "sacochila", nome: "Sacochila", categoria: "Acessório", precoVenda: null, precoDiretoria: null, isRef: false, refLabel: "Preço a confirmar", personalizavel: false, fotos: Object.freeze(["fotos/sacochila"]) }),
         Object.freeze({ id: "leque-dupla-face", nome: "Leque Dupla Face", categoria: "Acessório", precoVenda: null, precoDiretoria: null, isRef: false, refLabel: "Preço a confirmar", personalizavel: false, fotos: Object.freeze(["fotos/leque-miau"]) }),
         Object.freeze({ id: "tirante-universitario", nome: "Tirante Universitário", categoria: "Acessório", precoVenda: 15, precoDiretoria: null, isRef: true, refLabel: "Ref. mar/2026", personalizavel: false, fotos: Object.freeze(["fotos/tirante"]) }),
-        Object.freeze({ id: "caneca-dupla-face", nome: "Caneca Dupla Face", categoria: "Acessório", precoVenda: 25, precoDiretoria: null, isRef: true, refLabel: "Ref. mar/2026", personalizavel: false, fotos: Object.freeze([]) }),
+        Object.freeze({ id: "caneca-dupla-face", nome: "Caneca Dupla Face", categoria: "Acessório", precoVenda: 25, precoDiretoria: null, isRef: true, refLabel: "Ref. mar/2026", personalizavel: false, fotos: Object.freeze(["fotos/caneca-dupla-face"]) }),
         Object.freeze({ id: "isqueiro-ciclo-do-role", nome: "Isqueiro Ciclo do Rolê", categoria: "Acessório", precoVenda: null, precoDiretoria: null, isRef: false, refLabel: "Preço a confirmar", personalizavel: false, fotos: Object.freeze(["fotos/isqueiro_ciclo_do_role.jpg"]) })
       ])
     });
@@ -1337,6 +1381,40 @@
         return 'HAM-' + sufixo.slice(0, 4) + '-' + sufixo.slice(4);
       }
 
+      function normalizeWhatsAppBR(raw) {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (!digits || /^(\d)\1+$/.test(digits)) return '';
+        let full = '';
+        if (digits.length === 10 || digits.length === 11) {
+          full = '55' + digits;
+        } else if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) {
+          full = digits;
+        } else {
+          return '';
+        }
+        const national = full.slice(2);
+        const ddd = Number(national.slice(0, 2));
+        if (ddd < 11 || ddd > 99) return '';
+        if (/^(\d)\1+$/.test(national)) return '';
+        return full;
+      }
+
+      function formatWhatsAppBR(raw) {
+        const norm = normalizeWhatsAppBR(raw);
+        if (!norm) return String(raw || '').trim();
+        const national = norm.slice(2);
+        const ddd = national.slice(0, 2);
+        const rest = national.slice(2);
+        if (rest.length === 9) {
+          return '(' + ddd + ') ' + rest.slice(0, 5) + '-' + rest.slice(5);
+        }
+        return '(' + ddd + ') ' + rest.slice(0, 4) + '-' + rest.slice(4);
+      }
+
+      function isValidWhatsApp(raw) {
+        return Boolean(normalizeWhatsAppBR(raw));
+      }
+
       function loadCart() {
         try {
           const raw = safeGet(STORAGE_CART);
@@ -1393,6 +1471,7 @@
       let urlComissario = null;
       let lastGeneratedPdfFingerprint = '';
       let lastGeneratedPdfName = '';
+      let lastConfirmedMode = ''; // 'pdf' | 'fallback' | ''
 
       function saveCart() { safeSet(STORAGE_CART, JSON.stringify(cart)); }
       function saveBuyer() { safeSet(STORAGE_BUYER, JSON.stringify(buyer)); }
@@ -1438,7 +1517,7 @@
         el.className = 'toast';
         el.textContent = msg;
         wrap.appendChild(el);
-        setTimeout(() => el.remove(), 3000);
+        setTimeout(() => el.remove(), 3200);
       }
 
       function pulseBottomBar() {
@@ -1620,7 +1699,7 @@
       }
 
       /* ============================================================
-         3. CÁLCULOS, COMBOS E COMPROVANTE EM PDF (jsPDF)
+         3. CÁLCULOS, COMBOS, COMISSÁRIOS E COMPROVANTE EM PDF (jsPDF)
          ============================================================ */
       function getCartCountForProduct(prodId) {
         return cart.filter(i => i.productId === prodId).reduce((acc, i) => acc + i.qty, 0);
@@ -1681,15 +1760,27 @@
         return detected;
       }
 
+      function getAvailableComissarios() {
+        const list = [];
+        if (urlComissario && urlComissario.nome) {
+          const normUrl = normalizeWhatsAppBR(urlComissario.whats);
+          if (normUrl) {
+            list.push({ key: 'url', nome: urlComissario.nome, whats: normUrl, isUrl: true });
+          }
+        }
+        DEFAULT_CONFIG.comissarios.forEach((c, idx) => {
+          const norm = c ? normalizeWhatsAppBR(c.whats) : '';
+          if (c && c.nome && String(c.nome).trim() && norm) {
+            list.push({ key: 'idx:' + idx, nome: String(c.nome).trim(), whats: norm, isUrl: false });
+          }
+        });
+        return list;
+      }
+
       function getSelectedComissario() {
-        if (buyer.comissarioKey === 'url' && urlComissario) {
-          return { nome: urlComissario.nome, whats: urlComissario.whats };
-        }
-        if (buyer.comissarioKey && buyer.comissarioKey.indexOf('idx:') === 0) {
-          const c = DEFAULT_CONFIG.comissarios[Number(buyer.comissarioKey.slice(4))];
-          if (c && c.whats) return { nome: c.nome || 'Comissário', whats: String(c.whats).replace(/\D/g, '') };
-        }
-        return null;
+        if (!buyer.comissarioKey) return null;
+        const found = getAvailableComissarios().find(c => c.key === buyer.comissarioKey);
+        return found ? { nome: found.nome, whats: found.whats } : null;
       }
 
       function getOrderPdfFileName() {
@@ -1711,16 +1802,35 @@
         });
       }
 
-      function buildShortWhatsAppMessage() {
+      function buildShortWhatsAppMessage(pdfGenerated) {
         const t = computeTotals();
         const nome = buyer.buyerName.trim();
+        const comissario = getSelectedComissario();
+        const buyerWhatsNorm = normalizeWhatsAppBR(buyer.buyerWhats);
+        const buyerWhatsFmt = formatWhatsAppBR(buyer.buyerWhats);
         const lines = [];
-        lines.push('Olá! Segue meu pedido da Atlética Hamiltoniana.');
+        lines.push('Olá' + (comissario ? ', ' + comissario.nome : '') + '! Segue meu pedido da Atlética Hamiltoniana.');
         lines.push('Código: ' + buyer.orderCode + (nome ? ' | Comprador: ' + nome : ''));
+        if (buyerWhatsFmt) {
+          lines.push('WhatsApp do comprador: ' + buyerWhatsFmt + (buyerWhatsNorm ? ' (https://wa.me/' + buyerWhatsNorm + ')' : ''));
+        }
+        if (comissario) {
+          lines.push('Comissário escolhido: ' + comissario.nome);
+        }
         lines.push('Itens: ' + t.totalQty + ' peça(s) | Total confirmado: ' + brl.format(t.total) + (t.pendingCount > 0 ? ' (+ ' + t.pendingCount + ' a definir)' : ''));
         lines.push('Pagamento desejado: ' + buyer.paymentMethod);
-        lines.push('Vou enviar o arquivo ' + getOrderPdfFileName() + ' em anexo logo abaixo.');
+        if (pdfGenerated) {
+          lines.push('Vou enviar o arquivo ' + getOrderPdfFileName() + ' em anexo logo abaixo.');
+        } else {
+          lines.push('Obs.: não foi possível gerar o PDF neste dispositivo agora; envio o resumo por aqui.');
+        }
         return lines.join('\n');
+      }
+
+      function buildComissarioWhatsUrl(pdfGenerated) {
+        const comissario = getSelectedComissario();
+        if (!comissario) return '';
+        return 'https://wa.me/' + comissario.whats + '?text=' + encodeURIComponent(buildShortWhatsAppMessage(pdfGenerated));
       }
 
       // Remove caracteres fora da codificação WinAnsi (Helvetica padrão do jsPDF)
@@ -1730,1251 +1840,4 @@
           .replace(/[\u201C\u201D]/g, '"')
           .replace(/[\u2022]/g, '-')
           .replace(/[\u2192]/g, '->')
-          .replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014]/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-
-      function drawPolygonPdf(doc, pts, style) {
-        if (!pts || pts.length < 3) return;
-        const rel = [];
-        for (let i = 1; i < pts.length; i++) {
-          rel.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
-        }
-        doc.lines(rel, pts[0][0], pts[0][1], [1, 1], style || 'F', true);
-      }
-
-      // Desenha o selo vetorial "O Gatão" nas mesmas proporções do cabeçalho do site
-      function drawGataoSealPdf(doc, cx, cy, sizeMm) {
-        const s = sizeMm / 100;
-        const px = x => cx + (x - 50) * s;
-        const py = y => cy + (y - 50) * s;
-
-        const star = [
-          [50, 4], [63, 32], [94, 35], [71, 56], [77, 88],
-          [50, 72], [23, 88], [29, 56], [6, 35], [37, 32]
-        ].map(p => [px(p[0]), py(p[1])]);
-
-        doc.setFillColor(201, 157, 56);
-        doc.setDrawColor(239, 227, 194);
-        doc.setLineWidth(0.35);
-        drawPolygonPdf(doc, star, 'FD');
-
-        doc.setFillColor(20, 20, 20);
-        doc.circle(px(50), py(52), 21 * s, 'F');
-
-        doc.setFillColor(20, 20, 20);
-        doc.setDrawColor(239, 227, 194);
-        doc.setLineWidth(0.28);
-        drawPolygonPdf(doc, [[px(34), py(42)], [px(38), py(26)], [px(47), py(36)]], 'FD');
-        drawPolygonPdf(doc, [[px(66), py(42)], [px(62), py(26)], [px(53), py(36)]], 'FD');
-
-        doc.setFillColor(239, 227, 194);
-        doc.ellipse(px(43), py(50), 3.4 * s, 2.2 * s, 'F');
-        doc.ellipse(px(57), py(50), 3.4 * s, 2.2 * s, 'F');
-
-        doc.setFillColor(201, 157, 56);
-        drawPolygonPdf(doc, [[px(50), py(54)], [px(46.5), py(58)], [px(53.5), py(58)]], 'F');
-
-        doc.setDrawColor(239, 227, 194);
-        doc.setLineWidth(0.32);
-        doc.line(px(41), py(62.5), px(50), py(65.5));
-        doc.line(px(50), py(65.5), px(59), py(62.5));
-        doc.setLineWidth(0.24);
-        doc.line(px(30), py(56), px(41), py(57));
-        doc.line(px(59), py(57), px(70), py(56));
-      }
-
-      function ensureJsPdfLoaded() {
-        if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
-          return Promise.resolve(window.jspdf.jsPDF);
-        }
-        return new Promise((resolve, reject) => {
-          const existing = document.querySelector('script[src="' + JSPDF_CDN + '"]');
-          const onReady = () => {
-            if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
-              resolve(window.jspdf.jsPDF);
-            } else {
-              reject(new Error('jsPDF não inicializou.'));
-            }
-          };
-          if (existing) {
-            let tries = 0;
-            const timer = setInterval(() => {
-              tries++;
-              if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
-                clearInterval(timer);
-                resolve(window.jspdf.jsPDF);
-              } else if (tries >= 35) {
-                clearInterval(timer);
-                reject(new Error('Tempo esgotado ao carregar o gerador de PDF.'));
-              }
-            }, 150);
-            return;
-          }
-          const sc = document.createElement('script');
-          sc.src = JSPDF_CDN;
-          sc.async = true;
-          sc.onload = onReady;
-          sc.onerror = () => reject(new Error('Sem conexão para carregar a biblioteca de PDF.'));
-          document.head.appendChild(sc);
-        });
-      }
-
-      function buildOrderPdfDoc(JsPdfClass) {
-        const doc = new JsPdfClass({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-        const pageW = 210;
-        const pageH = 297;
-        const margin = 14;
-        const contentW = pageW - margin * 2;
-        const bottomLimit = pageH - 22;
-
-        const t = computeTotals();
-        const detectedCombos = getDetectedCombos();
-        const comissario = getSelectedComissario();
-        const now = new Date();
-        const dateStr = now.toLocaleDateString('pt-BR') + ' ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-        // Fundo off-white suave em toda a página inicial
-        doc.setFillColor(250, 247, 240);
-        doc.rect(0, 0, pageW, pageH, 'F');
-
-        // ---- Cabeçalho principal ----
-        const headerY = 12;
-        const headerH = 34;
-        doc.setFillColor(20, 20, 20);
-        doc.roundedRect(margin, headerY, contentW, headerH, 2.5, 2.5, 'F');
-
-        // Faixa dourada inferior do cabeçalho
-        doc.setFillColor(201, 157, 56);
-        doc.rect(margin, headerY + headerH - 2.6, contentW, 2.6, 'F');
-
-        // Borda interna fina
-        doc.setDrawColor(217, 201, 158);
-        doc.setLineWidth(0.25);
-        doc.roundedRect(margin + 2, headerY + 2, contentW - 4, headerH - 6.2, 1.5, 1.5, 'S');
-
-        // Selo O Gatão
-        drawGataoSealPdf(doc, margin + 15.5, headerY + 15.5, 21);
-
-        // Títulos do cabeçalho
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(14.5);
-        doc.text('ATLÉTICA HAMILTONIANA', margin + 29, headerY + 13.5);
-
-        doc.setTextColor(201, 157, 56);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.8);
-        doc.text('PRÉ-VENDA  ·  FÍSICA UFG  ·  SINCE 2013', margin + 29, headerY + 19.2);
-
-        doc.setTextColor(239, 227, 194);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.6);
-        doc.text('COMPROVANTE OFICIAL DE PRÉ-PEDIDO', margin + 29, headerY + 24.8);
-
-        // Caixa do código à direita
-        const codeBoxW = 54;
-        const codeBoxX = margin + contentW - codeBoxW - 5;
-        doc.setFillColor(201, 157, 56);
-        doc.roundedRect(codeBoxX, headerY + 5.5, codeBoxW, 20.5, 1.8, 1.8, 'F');
-        doc.setTextColor(20, 20, 20);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.text('CÓDIGO DO PEDIDO', codeBoxX + codeBoxW / 2, headerY + 10.2, { align: 'center' });
-        const codeText = pdfSafe(buyer.orderCode);
-        let codeFontSize = 11;
-        doc.setFontSize(codeFontSize);
-        while (codeFontSize > 8 && doc.getTextWidth(codeText) > codeBoxW - 6) {
-          codeFontSize -= 0.5;
-          doc.setFontSize(codeFontSize);
-        }
-        doc.text(codeText, codeBoxX + codeBoxW / 2, headerY + 17.2, { align: 'center' });
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(6.9);
-        doc.text(pdfSafe(dateStr), codeBoxX + codeBoxW / 2, headerY + 22.8, { align: 'center' });
-
-        let y = headerY + headerH + 6;
-
-        // ---- Bloco de dados do comprador ----
-        const buyerNameTxt = pdfSafe(buyer.buyerName) || '(não informado)';
-        const buyerCourseTxt = pdfSafe(buyer.buyerCourse) || 'Não informado';
-        const buyerWhatsTxt = pdfSafe(buyer.buyerWhats) || 'Não informado';
-        const payTxt = pdfSafe(buyer.paymentMethod) || 'Não informado';
-        const comTxt = comissario ? pdfSafe(comissario.nome) : 'A definir no WhatsApp';
-        const tabTxt = (DEFAULT_CONFIG.mostrarToggleDiretoria && priceProfile === 'diretoria') ? 'Tabela Diretoria' : 'Pré-venda Padrão';
-
-        const colLeftW = contentW * 0.52 - 5;
-        const colRightW = contentW * 0.48 - 5;
-        const nameLines = doc.splitTextToSize(buyerNameTxt, colLeftW - 2);
-        const infoBoxH = Math.max(29, 13 + nameLines.length * 4.2 + 12);
-
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(20, 20, 20);
-        doc.setLineWidth(0.5);
-        doc.roundedRect(margin, y, contentW, infoBoxH, 2, 2, 'FD');
-
-        // Divisor vertical
-        const splitX = margin + contentW * 0.52;
-        doc.setDrawColor(217, 201, 158);
-        doc.setLineWidth(0.3);
-        doc.line(splitX, y + 4, splitX, y + infoBoxH - 4);
-
-        // Coluna esquerda
-        let ly = y + 6.5;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.setTextColor(92, 88, 79);
-        doc.text('COMPRADOR', margin + 4, ly);
-        ly += 4.3;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9.5);
-        doc.setTextColor(20, 20, 20);
-        doc.text(nameLines, margin + 4, ly);
-        ly += nameLines.length * 4.2 + 1.5;
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.setTextColor(92, 88, 79);
-        const lblCurso = 'CURSO / TURMA:';
-        doc.text(lblCurso, margin + 4, ly);
-        const cursoValX = margin + 4 + doc.getTextWidth(lblCurso) + 1.8;
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(20, 20, 20);
-        doc.setFontSize(8.2);
-        doc.text(doc.splitTextToSize(buyerCourseTxt, (splitX - 3) - cursoValX)[0] || '-', cursoValX, ly);
-        ly += 5;
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.setTextColor(92, 88, 79);
-        const lblWhats = 'WHATSAPP:';
-        doc.text(lblWhats, margin + 4, ly);
-        const whatsValX = margin + 4 + doc.getTextWidth(lblWhats) + 1.8;
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(20, 20, 20);
-        doc.setFontSize(8.2);
-        doc.text(doc.splitTextToSize(buyerWhatsTxt, (splitX - 3) - whatsValX)[0] || '-', whatsValX, ly);
-
-        // Coluna direita
-        let ry = y + 6.5;
-        const rx = splitX + 4;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.setTextColor(92, 88, 79);
-        doc.text('FORMA DE PAGAMENTO DESEJADA', rx, ry);
-        ry += 4.3;
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.6);
-        doc.setTextColor(20, 20, 20);
-        doc.text(doc.splitTextToSize(payTxt, colRightW)[0] || '-', rx, ry);
-        ry += 5.7;
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.setTextColor(92, 88, 79);
-        const lblCom = 'COMISSÁRIO:';
-        doc.text(lblCom, rx, ry);
-        const comValX = rx + doc.getTextWidth(lblCom) + 1.8;
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(20, 20, 20);
-        doc.setFontSize(8.2);
-        doc.text(doc.splitTextToSize(comTxt, (margin + contentW - 3) - comValX)[0] || '-', comValX, ry);
-        ry += 5;
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(6.8);
-        doc.setTextColor(92, 88, 79);
-        const lblCat = 'CATEGORIA:';
-        doc.text(lblCat, rx, ry);
-        const catValX = rx + doc.getTextWidth(lblCat) + 1.8;
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(20, 20, 20);
-        doc.setFontSize(8.2);
-        doc.text(doc.splitTextToSize(tabTxt, (margin + contentW - 3) - catValX)[0] || '-', catValX, ry);
-
-        y += infoBoxH + 7;
-
-        // ---- Tabela de itens ----
-        const colX = {
-          num: margin + 3,
-          prod: margin + 12,
-          qty: margin + contentW - 56,
-          unit: margin + contentW - 33,
-          sub: margin + contentW - 4
-        };
-        const prodMaxW = contentW - 82;
-
-        function drawTableHeader(atY) {
-          doc.setFillColor(20, 20, 20);
-          doc.rect(margin, atY, contentW, 8, 'F');
-          doc.setTextColor(239, 227, 194);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(7.4);
-          doc.text('#', colX.num, atY + 5.3);
-          doc.text('PRODUTO / DETALHES', colX.prod, atY + 5.3);
-          doc.text('QTD', colX.qty, atY + 5.3, { align: 'right' });
-          doc.text('UNIT.', colX.unit, atY + 5.3, { align: 'right' });
-          doc.text('SUBTOTAL', colX.sub, atY + 5.3, { align: 'right' });
-          return atY + 8;
-        }
-
-        function startNewPage() {
-          doc.addPage();
-          doc.setFillColor(250, 247, 240);
-          doc.rect(0, 0, pageW, pageH, 'F');
-          doc.setFillColor(20, 20, 20);
-          doc.rect(margin, 12, contentW, 9, 'F');
-          doc.setFillColor(201, 157, 56);
-          doc.rect(margin, 20.2, contentW, 0.8, 'F');
-          doc.setTextColor(239, 227, 194);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8);
-          doc.text('ATLÉTICA HAMILTONIANA  ·  PEDIDO ' + pdfSafe(buyer.orderCode) + ' (continuação)', margin + 4, 17.6);
-          return 27;
-        }
-
-        y = drawTableHeader(y);
-
-        cart.forEach((item, idx) => {
-          const prod = getProductById(item.productId);
-          if (!prod) return;
-          const unit = getUnitPrice(prod);
-          const extras = [];
-          if (item.size) extras.push('Tam: ' + item.size);
-          if (item.fit) extras.push(item.fit);
-          if (item.customName) extras.push('Nome: ' + item.customName);
-          if (item.customNumber) extras.push('N.: ' + item.customNumber);
-          const metaStr = pdfSafe(extras.length ? extras.join('  ·  ') : prod.categoria);
-          const titleLines = doc.splitTextToSize(pdfSafe(prod.nome), prodMaxW);
-          const metaLines = doc.splitTextToSize(metaStr, prodMaxW);
-          const rowH = Math.max(11, 3.8 + titleLines.length * 4 + metaLines.length * 3.4 + 2.2);
-
-          if (y + rowH > bottomLimit) {
-            y = startNewPage();
-            y = drawTableHeader(y);
-          }
-
-          if (idx % 2 === 0) {
-            doc.setFillColor(255, 255, 255);
-          } else {
-            doc.setFillColor(246, 242, 232);
-          }
-          doc.rect(margin, y, contentW, rowH, 'F');
-
-          // Borda lateral da tabela
-          doc.setDrawColor(20, 20, 20);
-          doc.setLineWidth(0.35);
-          doc.line(margin, y, margin, y + rowH);
-          doc.line(margin + contentW, y, margin + contentW, y + rowH);
-
-          // Linha divisória inferior
-          doc.setDrawColor(217, 201, 158);
-          doc.setLineWidth(0.25);
-          doc.line(margin, y + rowH, margin + contentW, y + rowH);
-
-          // Índice
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.2);
-          doc.setTextColor(92, 88, 79);
-          doc.text(String(idx + 1), colX.num, y + 5.6);
-
-          // Nome e detalhes
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(9);
-          doc.setTextColor(20, 20, 20);
-          doc.text(titleLines, colX.prod, y + 5.6);
-
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(7.6);
-          doc.setTextColor(92, 88, 79);
-          doc.text(metaLines, colX.prod, y + 5.6 + titleLines.length * 4);
-
-          // Quantidade
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.8);
-          doc.setTextColor(20, 20, 20);
-          doc.text(String(item.qty) + 'x', colX.qty, y + 5.6, { align: 'right' });
-
-          // Preço unitário e subtotal
-          if (unit !== null) {
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8.1);
-            doc.setTextColor(60, 58, 52);
-            doc.text(pdfSafe(brl.format(unit)), colX.unit, y + 5.6, { align: 'right' });
-
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8.8);
-            doc.setTextColor(20, 20, 20);
-            doc.text(pdfSafe(brl.format(unit * item.qty)), colX.sub, y + 5.6, { align: 'right' });
-          } else {
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(7.6);
-            doc.setTextColor(176, 133, 38);
-            doc.text('A definir', colX.unit, y + 5.6, { align: 'right' });
-            doc.text('A definir', colX.sub, y + 5.6, { align: 'right' });
-          }
-
-          y += rowH;
-        });
-
-        // Fechamento inferior da tabela
-        doc.setDrawColor(20, 20, 20);
-        doc.setLineWidth(0.5);
-        doc.line(margin, y, margin + contentW, y);
-        y += 6;
-
-        // ---- Avisos de combo e resumo de totais ----
-        let comboMsgPdf = '';
-        if (DEFAULT_CONFIG.comboCanecaTiranteAtivo && t.comboDiscount > 0) {
-          comboMsgPdf = 'Combo Caneca + Tirante aplicado automaticamente (' + t.comboPairs + 'x).';
-          if (detectedCombos.length > 0) {
-            comboMsgPdf += ' Também detectado: ' + detectedCombos.join(', ') + ' - confirmar valor com o comissário.';
-          }
-        } else if (detectedCombos.length > 0) {
-          comboMsgPdf = 'Combos detectados no pedido: ' + detectedCombos.join(' | ') + '. Consulte o comissário sobre o valor promocional.';
-        } else if (!DEFAULT_CONFIG.comboCanecaTiranteAtivo && t.comboPairs > 0) {
-          comboMsgPdf = 'Caneca + Tirante detectados! Vale confirmar com o comissário se há valor promocional de combo.';
-        }
-
-        const comboLines = comboMsgPdf ? doc.splitTextToSize(pdfSafe(comboMsgPdf), contentW - 8) : [];
-        const comboH = comboLines.length ? (comboLines.length * 3.8 + 6.5) : 0;
-
-        if (comboH > 0) {
-          if (y + comboH > bottomLimit) y = startNewPage();
-          doc.setFillColor(255, 248, 225);
-          doc.setDrawColor(176, 133, 38);
-          doc.setLineWidth(0.4);
-          doc.roundedRect(margin, y, contentW, comboH, 1.5, 1.5, 'FD');
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(7.6);
-          doc.setTextColor(20, 20, 20);
-          doc.text(comboLines, margin + 4, y + 5.2);
-          y += comboH + 5;
-        }
-
-        // Caixa de totais (alinhada à direita) com altura exata para evitar estouro
-        const totBoxW = 86;
-        const totBoxX = margin + contentW - totBoxW;
-        const totalBarH = 8.6;
-        const totBoxH = 5.6 + 5.4 + (t.comboDiscount > 0 ? 5.4 : 0) + (totalBarH - 3.6) + 2.4 + (t.pendingCount > 0 ? 4.8 : 1.6);
-
-        // Resumo de peças à esquerda da caixa de totais
-        if (y + Math.max(totBoxH, 22) > bottomLimit) {
-          y = startNewPage();
-        }
-
-        const pairH = Math.max(totBoxH, 19);
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(217, 201, 158);
-        doc.setLineWidth(0.35);
-        doc.roundedRect(margin, y, contentW - totBoxW - 6, pairH, 1.5, 1.5, 'FD');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7);
-        doc.setTextColor(92, 88, 79);
-        doc.text('RESUMO DE ITENS', margin + 4, y + 5.6);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.setTextColor(20, 20, 20);
-        doc.text(t.totalQty + ' peça(s) no total', margin + 4, y + 12.2);
-        if (t.pendingCount > 0) {
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(7.3);
-          doc.setTextColor(176, 133, 38);
-          doc.text(t.pendingCount + ' item(ns) aguardando valor', margin + 4, y + 16);
-        }
-
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(20, 20, 20);
-        doc.setLineWidth(0.5);
-        doc.roundedRect(totBoxX, y, totBoxW, pairH, 1.8, 1.8, 'FD');
-
-        let ty = y + 5.6;
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.2);
-        doc.setTextColor(60, 58, 52);
-        doc.text('Subtotal confirmado', totBoxX + 4, ty);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(20, 20, 20);
-        doc.text(pdfSafe(brl.format(t.subtotal)), totBoxX + totBoxW - 4, ty, { align: 'right' });
-        ty += 5.4;
-
-        if (t.comboDiscount > 0) {
-          doc.setFont('helvetica', 'normal');
-          doc.setTextColor(30, 107, 58);
-          doc.text('Desconto Combo (' + t.comboPairs + 'x)', totBoxX + 4, ty);
-          doc.setFont('helvetica', 'bold');
-          doc.text('-' + pdfSafe(brl.format(t.comboDiscount)), totBoxX + totBoxW - 4, ty, { align: 'right' });
-          ty += 5.4;
-        }
-
-        // Barra preta do total confirmado
-        doc.setFillColor(20, 20, 20);
-        doc.rect(totBoxX + 0.3, ty - 3.6, totBoxW - 0.6, totalBarH, 'F');
-        doc.setTextColor(239, 227, 194);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8.6);
-        doc.text('TOTAL CONFIRMADO', totBoxX + 4, ty + 2);
-        doc.setTextColor(201, 157, 56);
-        doc.setFontSize(9.8);
-        doc.text(pdfSafe(brl.format(t.total)), totBoxX + totBoxW - 4, ty + 2, { align: 'right' });
-        ty += totalBarH + 1;
-
-        if (t.pendingCount > 0) {
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(6.9);
-          doc.setTextColor(176, 133, 38);
-          doc.text('+ ' + t.pendingCount + ' item(ns) "A definir" (confirmar no atendimento)', totBoxX + totBoxW - 4, ty - 0.6, { align: 'right' });
-        }
-
-        y += pairH + 6;
-
-        // ---- Observações ----
-        const notesTxt = pdfSafe(buyer.buyerNotes);
-        if (notesTxt) {
-          const noteLines = doc.splitTextToSize(notesTxt, contentW - 8);
-          const noteH = noteLines.length * 4 + 9.5;
-          if (y + noteH > bottomLimit) y = startNewPage();
-          doc.setFillColor(255, 255, 255);
-          doc.setDrawColor(20, 20, 20);
-          doc.setLineWidth(0.35);
-          doc.roundedRect(margin, y, contentW, noteH, 1.5, 1.5, 'FD');
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(7);
-          doc.setTextColor(92, 88, 79);
-          doc.text('OBSERVAÇÕES DO COMPRADOR', margin + 4, y + 5);
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.3);
-          doc.setTextColor(20, 20, 20);
-          doc.text(noteLines, margin + 4, y + 9.6);
-          y += noteH + 6;
-        }
-
-        // ---- Próximo passo / solicitação de pagamento ----
-        let nextMsg = '';
-        if (buyer.paymentMethod.indexOf('Pix') !== -1) {
-          nextMsg = 'Solicitação: confirmar o valor total (incluindo itens "A definir", se houver) e enviar o Pix Copia e Cola ou QR Code.';
-        } else if (buyer.paymentMethod.indexOf('Boleto') !== -1) {
-          nextMsg = 'Solicitação: confirmar o valor total (incluindo itens "A definir", se houver) e emitir o boleto para pagamento.';
-        } else if (buyer.paymentMethod.indexOf('Link') !== -1) {
-          nextMsg = 'Solicitação: confirmar o valor total (incluindo itens "A definir", se houver) e enviar o link de pagamento no cartão.';
-        } else {
-          nextMsg = 'Solicitação: confirmar o pedido para acerto presencial no IF-UFG.';
-        }
-        const nextLines = doc.splitTextToSize(pdfSafe(nextMsg), contentW - 8);
-        const nextH = nextLines.length * 4 + 9.5;
-        if (y + nextH > bottomLimit) y = startNewPage();
-
-        doc.setFillColor(239, 227, 194);
-        doc.setDrawColor(176, 133, 38);
-        doc.setLineWidth(0.4);
-        doc.roundedRect(margin, y, contentW, nextH, 1.5, 1.5, 'FD');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.1);
-        doc.setTextColor(20, 20, 20);
-        doc.text('PRÓXIMO PASSO', margin + 4, y + 5);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8.1);
-        doc.text(nextLines, margin + 4, y + 9.4);
-
-        // ---- Rodapé em todas as páginas ----
-        const totalPages = doc.getNumberOfPages();
-        for (let p = 1; p <= totalPages; p++) {
-          doc.setPage(p);
-          doc.setDrawColor(176, 133, 38);
-          doc.setLineWidth(0.3);
-          doc.line(margin, pageH - 15, margin + contentW, pageH - 15);
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(7.2);
-          doc.setTextColor(92, 88, 79);
-          doc.text('Atlética Hamiltoniana  ·  Física UFG  ·  @atleticahamiltoniana', margin, pageH - 10.5);
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(7);
-          doc.text('Valores sujeitos à confirmação pela diretoria  ·  Página ' + p + ' de ' + totalPages, margin + contentW, pageH - 10.5, { align: 'right' });
-        }
-
-        return doc;
-      }
-
-      function isValidWhatsApp(raw) {
-        const digits = String(raw || '').replace(/\D/g, '');
-        if (digits.length < 10 || digits.length > 13) return false;
-        if (/^(\d)\1+$/.test(digits)) return false;
-        if (digits.length >= 12 && !digits.startsWith('55')) return false;
-        return true;
-      }
-
-      function validateOrderReady() {
-        const nameMissing = !buyer.buyerName.trim();
-        const whatsRaw = String(buyer.buyerWhats || '').trim();
-        const whatsDigits = whatsRaw.replace(/\D/g, '');
-        const whatsValid = isValidWhatsApp(whatsRaw);
-
-        const nameErrEl = document.getElementById('buyerNameError');
-        const whatsErrEl = document.getElementById('buyerWhatsError');
-
-        if (nameMissing) {
-          nameErrEl.classList.remove('hidden');
-        } else {
-          nameErrEl.classList.add('hidden');
-        }
-
-        if (!whatsValid) {
-          whatsErrEl.textContent = whatsDigits.length === 0
-            ? 'Informe seu WhatsApp com DDD para gerar o PDF do pedido.'
-            : 'Informe um número válido com DDD (ex.: (62) 99999-9999).';
-          whatsErrEl.classList.remove('hidden');
-        } else {
-          whatsErrEl.classList.add('hidden');
-        }
-
-        if (nameMissing) {
-          document.getElementById('buyerName').focus();
-          showToast('Informe seu nome completo.');
-          return false;
-        }
-        if (!whatsValid) {
-          document.getElementById('buyerWhats').focus();
-          showToast(whatsDigits.length === 0 ? 'Informe seu WhatsApp com DDD.' : 'Informe um WhatsApp válido com DDD.');
-          return false;
-        }
-        if (cart.length === 0) {
-          showToast('Adicione pelo menos 1 item ao pedido.');
-          return false;
-        }
-        return true;
-      }
-
-      function canSharePdfFiles() {
-        try {
-          if (!navigator.share || !navigator.canShare || typeof File !== 'function') return false;
-          const probe = new File(['%PDF-1.4'], 'teste.pdf', { type: 'application/pdf' });
-          return navigator.canShare({ files: [probe] });
-        } catch (e) {
-          return false;
-        }
-      }
-
-      function refreshPdfPanel() {
-        const t = computeTotals();
-        const fileName = getOrderPdfFileName();
-        document.getElementById('pdfFileName').textContent = fileName;
-        let meta = t.totalQty + ' peça(s) · ' + brl.format(t.total);
-        if (t.pendingCount > 0) meta += ' (+' + t.pendingCount + ' a definir)';
-        document.getElementById('pdfFileMeta').textContent = meta;
-
-        const readyTag = document.getElementById('pdfReadyTag');
-        if (lastGeneratedPdfFingerprint && lastGeneratedPdfFingerprint === getOrderFingerprint() && cart.length > 0) {
-          readyTag.classList.remove('hidden');
-          readyTag.textContent = 'PDF gerado (' + lastGeneratedPdfName + ')! Agora abra o WhatsApp abaixo e anexe o arquivo.';
-        } else {
-          readyTag.classList.add('hidden');
-        }
-      }
-
-      async function downloadOrderPdf() {
-        if (!validateOrderReady()) return false;
-        const btn = document.getElementById('btnDownloadPdf');
-        const oldLabel = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = 'Gerando PDF...';
-        try {
-          const JsPdfClass = await ensureJsPdfLoaded();
-          const doc = buildOrderPdfDoc(JsPdfClass);
-          const fileName = getOrderPdfFileName();
-          doc.save(fileName);
-          lastGeneratedPdfFingerprint = getOrderFingerprint();
-          lastGeneratedPdfName = fileName;
-          refreshPdfPanel();
-          showToast('PDF baixado: ' + fileName);
-          return true;
-        } catch (err) {
-          showToast('Erro ao gerar PDF. Verifique sua conexão e tente novamente.');
-          return false;
-        } finally {
-          btn.disabled = false;
-          btn.textContent = oldLabel;
-        }
-      }
-
-      async function shareOrderPdf() {
-        if (!validateOrderReady()) return;
-        const btn = document.getElementById('btnSharePdf');
-        const oldLabel = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = 'Preparando PDF...';
-        try {
-          const JsPdfClass = await ensureJsPdfLoaded();
-          const doc = buildOrderPdfDoc(JsPdfClass);
-          const fileName = getOrderPdfFileName();
-          const blob = doc.output('blob');
-          const file = new File([blob], fileName, { type: 'application/pdf' });
-
-          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              title: 'Pedido ' + buyer.orderCode + ' — Atlética Hamiltoniana',
-              text: buildShortWhatsAppMessage(),
-              files: [file]
-            });
-            lastGeneratedPdfFingerprint = getOrderFingerprint();
-            lastGeneratedPdfName = fileName;
-            refreshPdfPanel();
-          } else {
-            doc.save(fileName);
-            lastGeneratedPdfFingerprint = getOrderFingerprint();
-            lastGeneratedPdfName = fileName;
-            refreshPdfPanel();
-            showToast('Compartilhamento direto indisponível — PDF baixado!');
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-          showToast('Não foi possível compartilhar direto. Use "Gerar e Baixar PDF".');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = oldLabel;
-        }
-      }
-
-      function addToCart(entry) {
-        if (entry.fit || entry.customName || entry.customNumber) {
-          cart.push(entry);
-        } else {
-          const existing = cart.find(i =>
-            i.productId === entry.productId &&
-            (i.size || '') === (entry.size || '') &&
-            !i.fit && !i.customName && !i.customNumber
-          );
-          if (existing) existing.qty += entry.qty;
-          else cart.push(entry);
-        }
-        saveCart();
-        updateBottomAndHeader();
-        pulseBottomBar();
-        renderCatalog();
-        if (document.getElementById('cartOverlay').classList.contains('open')) {
-          renderCart();
-        }
-      }
-
-      /* ============================================================
-         4. RENDERIZAÇÃO
-         ============================================================ */
-      function updateFilterCounts() {
-        const total = DEFAULT_CONFIG.produtos.length;
-        const vest = DEFAULT_CONFIG.produtos.filter(p => p.categoria === 'Vestível').length;
-        const acc = DEFAULT_CONFIG.produtos.filter(p => p.categoria === 'Acessório').length;
-        const btnAll = document.querySelector('[data-filter="Todos"]');
-        const btnVest = document.querySelector('[data-filter="Vestível"]');
-        const btnAcc = document.querySelector('[data-filter="Acessório"]');
-        if (btnAll) btnAll.textContent = 'Todos (' + total + ')';
-        if (btnVest) btnVest.textContent = 'Vestíveis (' + vest + ')';
-        if (btnAcc) btnAcc.textContent = 'Acessórios (' + acc + ')';
-      }
-
-      function renderCatalog() {
-        const grid = document.getElementById('productGrid');
-        const q = searchQuery.trim().toLowerCase();
-        const filtered = DEFAULT_CONFIG.produtos.filter(p => {
-          if (activeFilter !== 'Todos' && p.categoria !== activeFilter) return false;
-          if (q && p.nome.toLowerCase().indexOf(q) === -1 && p.refLabel.toLowerCase().indexOf(q) === -1) return false;
-          return true;
-        });
-
-        if (filtered.length === 0) {
-          grid.innerHTML = '<div class="empty-box">Nenhum produto encontrado para este filtro.</div>';
-          return;
-        }
-
-        grid.innerHTML = filtered.map(prod => {
-          const isVest = prod.categoria === 'Vestível';
-          const unit = getUnitPrice(prod);
-          const priceHtml = unit !== null
-            ? '<span class="price-main">' + escapeHtml(brl.format(unit)) + '</span>'
-            : '<span class="price-tbd">A definir</span>';
-
-          const photos = getValidPhotos(prod);
-          const hasPhotos = photos.length > 0;
-          const idx = hasPhotos ? Math.max(0, Math.min(photos.length - 1, carouselIdx[prod.id] || 0)) : 0;
-          const currentSrc = hasPhotos ? getCurrentPhotoSrc(prod.id, photos[idx]) : null;
-          const imgHtml = currentSrc
-            ? '<img src="' + escapeHtml(currentSrc) + '" alt="' + escapeHtml(prod.nome) + '" data-prod-id="' + escapeHtml(prod.id) + '" data-photo-url="' + escapeHtml(photos[idx]) + '" />'
-            : '';
-          const carouselHtml = (hasPhotos && photos.length > 1)
-            ? '<button type="button" class="carousel-nav prev" data-act="prev-img" data-id="' + escapeHtml(prod.id) + '" aria-label="Foto anterior">&lsaquo;</button>'
-              + '<button type="button" class="carousel-nav next" data-act="next-img" data-id="' + escapeHtml(prod.id) + '" aria-label="Próxima foto">&rsaquo;</button>'
-              + '<div class="carousel-dots">' + photos.map((_, i) => '<span class="carousel-dot ' + (i === idx ? 'active' : '') + '"></span>').join('') + '</div>'
-            : '';
-
-          const selSize = selectedSizes[prod.id] || 'M';
-          const qty = cardQtys[prod.id] || 1;
-          const inCart = getCartCountForProduct(prod.id);
-
-          const controlsHtml = isVest
-            ? '<div class="size-grid">' + SIZES.map(s =>
-                '<button type="button" class="size-btn ' + (selSize === s ? 'active' : '') + '" data-act="size" data-id="' + escapeHtml(prod.id) + '" data-size="' + s + '" aria-label="Tamanho ' + s + '">' + s + '</button>'
-              ).join('') + '</div>'
-              + '<button type="button" class="btn btn-dark btn-sm btn-block" data-act="add-vest" data-id="' + escapeHtml(prod.id) + '">'
-              + (prod.personalizavel ? 'Personalizar / Adicionar' : 'Adicionar (' + selSize + ')') + '</button>'
-            : '<div class="qty-row">'
-              + '<button type="button" data-act="qminus" data-id="' + escapeHtml(prod.id) + '" aria-label="Diminuir quantidade">&minus;</button>'
-              + '<span>' + qty + '</span>'
-              + '<button type="button" data-act="qplus" data-id="' + escapeHtml(prod.id) + '" aria-label="Aumentar quantidade">+</button>'
-              + '</div>'
-              + '<button type="button" class="btn btn-dark btn-sm btn-block" data-act="add-acc" data-id="' + escapeHtml(prod.id) + '">Adicionar ao pedido</button>';
-
-          return '<article class="card">'
-            + '<div class="card-media" data-act="zoom" data-id="' + escapeHtml(prod.id) + '" role="button" tabindex="0" aria-label="Ampliar ' + escapeHtml(prod.nome) + '">'
-            + '<span class="cat-badge">' + escapeHtml(prod.categoria) + '</span>'
-            + getProductSVG(prod.id)
-            + imgHtml
-            + carouselHtml
-            + '</div>'
-            + '<div class="card-body">'
-            + '<h3 class="card-title">' + escapeHtml(prod.nome) + '</h3>'
-            + '<div class="price-row">' + priceHtml + '<span class="ref-label">' + escapeHtml(prod.refLabel) + '</span></div>'
-            + '<div class="card-footer">' + controlsHtml
-            + (inCart > 0 ? '<div class="in-cart-tag">' + inCart + ' no pedido</div>' : '')
-            + '</div></div></article>';
-        }).join('');
-
-        // Tenta extensões alternativas automaticamente e cai para o SVG se não existir
-        grid.querySelectorAll('img[data-prod-id]').forEach(img => {
-          img.addEventListener('load', () => {
-            const key = img.dataset.prodId + '::' + img.dataset.photoUrl;
-            resolvedPhotoUrls[key] = img.getAttribute('src');
-          });
-          img.addEventListener('error', () => {
-            const prodId = img.dataset.prodId;
-            const baseUrl = img.dataset.photoUrl;
-            const key = prodId + '::' + baseUrl;
-            delete resolvedPhotoUrls[key];
-            const candidates = getPhotoCandidates(baseUrl);
-            const nextIdx = (photoAttemptIdx[key] || 0) + 1;
-            if (nextIdx < candidates.length) {
-              photoAttemptIdx[key] = nextIdx;
-              img.src = candidates[nextIdx];
-            } else {
-              failedPhotos[key] = true;
-              renderCatalog();
-            }
-          });
-        });
-      }
-
-      function updateBottomAndHeader() {
-        const t = computeTotals();
-        document.getElementById('headerCartCount').textContent = String(t.totalQty);
-        document.getElementById('bottomTotal').textContent = brl.format(t.total);
-        let metaText = t.totalQty + ' peça(s) no pedido';
-        if (t.pendingCount > 0) metaText += ' · +' + t.pendingCount + ' item(ns) a confirmar';
-        document.getElementById('bottomMeta').textContent = metaText;
-      }
-
-      function renderComissarioSelect() {
-        const sel = document.getElementById('comissarioSelect');
-        const opts = ['<option value="">Escolher contato no WhatsApp</option>'];
-        if (urlComissario && urlComissario.whats) {
-          opts.push('<option value="url">' + escapeHtml(urlComissario.nome) + ' (Link)</option>');
-        }
-        DEFAULT_CONFIG.comissarios.forEach((c, idx) => {
-          if (c && c.nome && c.whats) {
-            opts.push('<option value="idx:' + idx + '">' + escapeHtml(c.nome) + '</option>');
-          }
-        });
-        sel.innerHTML = opts.join('');
-        sel.value = buyer.comissarioKey || '';
-      }
-
-      function renderCart() {
-        const t = computeTotals();
-        document.getElementById('orderCodeDisplay').textContent = buyer.orderCode;
-        document.getElementById('drawerSubtotal').textContent = brl.format(t.subtotal);
-        document.getElementById('drawerTotal').textContent = brl.format(t.total);
-
-        const discRow = document.getElementById('drawerDiscountRow');
-        if (t.comboDiscount > 0) {
-          discRow.classList.remove('hidden');
-          document.getElementById('drawerDiscount').textContent = '-' + brl.format(t.comboDiscount);
-        } else {
-          discRow.classList.add('hidden');
-        }
-
-        const comboNote = document.getElementById('comboNoteBox');
-        const detectedCombos = getDetectedCombos();
-
-        if (DEFAULT_CONFIG.comboCanecaTiranteAtivo && t.comboDiscount > 0) {
-          comboNote.classList.remove('hidden');
-          let msg = 'Combo Caneca + Tirante aplicado automaticamente (' + t.comboPairs + 'x).';
-          if (detectedCombos.length > 0) {
-            msg += ' Você também montou: ' + detectedCombos.join(', ') + ' — vale confirmar o valor com o comissário.';
-          }
-          comboNote.textContent = msg;
-        } else if (detectedCombos.length > 0) {
-          comboNote.classList.remove('hidden');
-          comboNote.textContent = 'Você montou ' + detectedCombos.join(' e ') + '! Vale confirmar com o comissário o valor promocional de combo.';
-        } else if (!DEFAULT_CONFIG.comboCanecaTiranteAtivo && t.comboPairs > 0) {
-          comboNote.classList.remove('hidden');
-          comboNote.textContent = 'Você adicionou Caneca + Tirante! Vale confirmar com o comissário se há preço de combo disponível.';
-        } else {
-          comboNote.classList.add('hidden');
-        }
-
-        const pend = document.getElementById('drawerPendingNote');
-        if (t.pendingCount > 0) {
-          pend.classList.remove('hidden');
-          pend.textContent = '+ ' + t.pendingCount + ' item(ns) "A definir" — serão confirmados pelo comissário.';
-        } else {
-          pend.classList.add('hidden');
-        }
-
-        const list = document.getElementById('cartItemsList');
-        if (cart.length === 0) {
-          list.innerHTML = '<div class="empty-box" style="padding:16px;">Seu pedido está vazio. Escolha os itens no catálogo.</div>';
-        } else {
-          list.innerHTML = cart.map((item, idx) => {
-            const prod = getProductById(item.productId);
-            if (!prod) return '';
-            const unit = getUnitPrice(prod);
-            const parts = [];
-            if (item.size) parts.push('Tam: ' + item.size);
-            if (item.fit) parts.push(item.fit);
-            if (item.customName) parts.push('Nome: ' + item.customName);
-            if (item.customNumber) parts.push('Nº: ' + item.customNumber);
-            const priceLabel = unit !== null ? brl.format(unit * item.qty) : 'A definir';
-            const unitLabel = unit !== null ? brl.format(unit) + ' un.' : 'A definir';
-            return '<div class="cart-item">'
-              + '<div class="cart-item-top">'
-              + '<div><div class="cart-item-name">' + escapeHtml(prod.nome) + '</div>'
-              + '<div class="cart-item-meta">' + escapeHtml(parts.join(' · ') || 'Acessório') + ' · ' + escapeHtml(unitLabel) + '</div></div>'
-              + '<strong>' + escapeHtml(priceLabel) + '</strong></div>'
-              + '<div class="cart-item-actions">'
-              + '<div class="qty-row" style="width:124px;">'
-              + '<button type="button" data-cact="dec" data-idx="' + idx + '" aria-label="Diminuir">&minus;</button>'
-              + '<span>' + item.qty + '</span>'
-              + '<button type="button" data-cact="inc" data-idx="' + idx + '" aria-label="Aumentar">+</button>'
-              + '</div>'
-              + '<button type="button" class="btn btn-sm btn-danger" data-cact="rem" data-idx="' + idx + '">Remover</button>'
-              + '</div></div>';
-          }).join('');
-        }
-
-        renderComissarioSelect();
-        refreshPdfPanel();
-      }
-
-      function openLightbox(prodId) {
-        const prod = getProductById(prodId);
-        if (!prod) return;
-        const unit = getUnitPrice(prod);
-        document.getElementById('lightboxTitle').textContent = prod.nome;
-        document.getElementById('lightboxRef').textContent = prod.refLabel;
-        document.getElementById('lightboxPrice').textContent = unit !== null ? brl.format(unit) : 'A definir';
-        const stage = document.getElementById('lightboxStage');
-        const photos = getValidPhotos(prod);
-        if (photos.length > 0) {
-          const idx = Math.max(0, Math.min(photos.length - 1, carouselIdx[prod.id] || 0));
-          const baseUrl = photos[idx];
-          const src = getCurrentPhotoSrc(prod.id, baseUrl) || baseUrl;
-          stage.innerHTML = '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(prod.nome) + '" />';
-          const lbImg = stage.querySelector('img');
-          if (lbImg) {
-            const candidates = getPhotoCandidates(baseUrl);
-            let attempt = Math.max(0, candidates.indexOf(src));
-            lbImg.addEventListener('error', () => {
-              attempt++;
-              if (attempt < candidates.length) {
-                lbImg.src = candidates[attempt];
-              } else {
-                stage.innerHTML = getProductSVG(prod.id);
-              }
-            });
-            lbImg.addEventListener('load', () => {
-              resolvedPhotoUrls[prod.id + '::' + baseUrl] = lbImg.getAttribute('src');
-            });
-          }
-        } else {
-          stage.innerHTML = getProductSVG(prod.id);
-        }
-        openOverlay('lightboxOverlay');
-      }
-
-      function readUrlComissario() {
-        try {
-          const sp = new URLSearchParams(window.location.search);
-          const nome = (sp.get('comissario') || '').trim();
-          const whats = (sp.get('whats') || '').replace(/\D/g, '');
-          if (nome && whats) {
-            urlComissario = { nome, whats };
-            buyer.comissarioKey = 'url';
-          }
-        } catch (e) {}
-      }
-
-      /* ============================================================
-         5. INICIALIZAÇÃO E EVENTOS
-         ============================================================ */
-      document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('siteTitle').textContent = DEFAULT_CONFIG.tituloSite;
-        document.getElementById('siteSubtitle').textContent = DEFAULT_CONFIG.subtitulo;
-        document.getElementById('avisoValoresBox').textContent = DEFAULT_CONFIG.avisoValores;
-
-        if (DEFAULT_CONFIG.mostrarToggleDiretoria) {
-          document.getElementById('profileToggleWrap').classList.remove('hidden');
-        }
-        if (canSharePdfFiles()) {
-          document.getElementById('btnSharePdf').classList.remove('hidden');
-        }
-
-        readUrlComissario();
-        document.getElementById('buyerName').value = buyer.buyerName || '';
-        document.getElementById('buyerCourse').value = buyer.buyerCourse || '';
-        document.getElementById('buyerWhats').value = buyer.buyerWhats || '';
-        document.getElementById('paymentMethod').value = buyer.paymentMethod || 'Pix (Copia e Cola / QR)';
-        document.getElementById('buyerNotes').value = buyer.buyerNotes || '';
-
-        updateFilterCounts();
-        renderCatalog();
-        updateBottomAndHeader();
-        renderComissarioSelect();
-        refreshPdfPanel();
-
-        // Fechar modais/gaveta
-        document.querySelectorAll('[data-close]').forEach(btn => {
-          btn.addEventListener('click', () => closeOverlay(btn.dataset.close));
-        });
-        document.querySelectorAll('.overlay').forEach(ov => {
-          ov.addEventListener('click', e => {
-            if (e.target === ov) ov.classList.remove('open');
-          });
-        });
-        document.addEventListener('keydown', e => {
-          if (e.key === 'Escape') {
-            document.querySelectorAll('.overlay.open').forEach(ov => ov.classList.remove('open'));
-          }
-        });
-
-        // Filtros e busca
-        document.querySelectorAll('[data-filter]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            activeFilter = btn.dataset.filter;
-            document.querySelectorAll('[data-filter]').forEach(b => b.classList.toggle('active', b === btn));
-            renderCatalog();
-          });
-        });
-        document.getElementById('searchInput').addEventListener('input', e => {
-          searchQuery = e.target.value;
-          renderCatalog();
-        });
-
-        // Toggle opcional Diretoria
-        document.getElementById('profAluno').addEventListener('click', () => {
-          priceProfile = 'aluno';
-          document.getElementById('profAluno').classList.add('active');
-          document.getElementById('profDir').classList.remove('active');
-          renderCatalog();
-          updateBottomAndHeader();
-          refreshPdfPanel();
-        });
-        document.getElementById('profDir').addEventListener('click', () => {
-          priceProfile = 'diretoria';
-          document.getElementById('profDir').classList.add('active');
-          document.getElementById('profAluno').classList.remove('active');
-          renderCatalog();
-          updateBottomAndHeader();
-          refreshPdfPanel();
-        });
-
-        // Interações do catálogo
-        document.getElementById('productGrid').addEventListener('click', e => {
-          const el = e.target.closest('[data-act]');
-          if (!el) return;
-          const act = el.dataset.act;
-          const id = el.dataset.id;
-          const prod = getProductById(id);
-          if (!prod) return;
-
-          if (act === 'prev-img' || act === 'next-img') {
-            e.stopPropagation();
-            const len = getValidPhotos(prod).length;
-            if (len <= 1) return;
-            const cur = carouselIdx[id] || 0;
-            carouselIdx[id] = act === 'prev-img' ? (cur - 1 + len) % len : (cur + 1) % len;
-            renderCatalog();
-          } else if (act === 'zoom') {
-            openLightbox(id);
-          } else if (act === 'size') {
-            selectedSizes[id] = el.dataset.size;
-            renderCatalog();
-          } else if (act === 'qminus') {
-            cardQtys[id] = Math.max(1, (cardQtys[id] || 1) - 1);
-            renderCatalog();
-          } else if (act === 'qplus') {
-            cardQtys[id] = Math.min(20, (cardQtys[id] || 1) + 1);
-            renderCatalog();
-          } else if (act === 'add-acc') {
-            const q = cardQtys[id] || 1;
-            addToCart({ productId: id, qty: q });
-            cardQtys[id] = 1;
-            showToast(q + 'x ' + prod.nome + ' adicionado!');
-          } else if (act === 'add-vest') {
-            const sz = selectedSizes[id] || 'M';
-            if (prod.personalizavel) {
-              activeCustomProdId = id;
-              customQty = 1;
-              document.getElementById('customProdLabel').textContent = prod.nome;
-              const cs = document.getElementById('customSize');
-              cs.innerHTML = SIZES.map(s => '<option value="' + s + '">' + s + '</option>').join('');
-              cs.value = sz;
-              document.getElementById('customFit').value = 'Padrão';
-              document.getElementById('customName').value = '';
-              document.getElementById('customNumber').value = '';
-              document.getElementById('customQtyVal').textContent = '1';
-              openOverlay('customOverlay');
-            } else {
-              addToCart({ productId: id, size: sz, qty: 1 });
-              showToast(prod.nome + ' (' + sz + ') adicionado!');
-            }
-          }
-        });
-
-        // Personalização
-        document.getElementById('customQtyMinus').addEventListener('click', () => {
-          customQty = Math.max(1, customQty - 1);
-          document.getElementById('customQtyVal').textContent = String(customQty);
-        });
-        document.getElementById('customQtyPlus').addEventListener('click', () => {
-          customQty = Math.min(20, customQty + 1);
-          document.getElementById('customQtyVal').textContent = String(customQty);
-        });
-        document.getElementById('btnConfirmCustom').addEventListener('click', () => {
-          const prod = getProductById(activeCustomProdId);
-          if (!prod) return;
-          addToCart({
-            productId: prod.id,
-            size: document.getElementById('customSize').value,
-            fit: document.getElementById('customFit').value,
-            customName: document.getElementById('customName').value.trim(),
-            customNumber: document.getElementById('customNumber').value.trim(),
-            qty: customQty
-          });
-          closeOverlay('customOverlay');
-          showToast(customQty + 'x ' + prod.nome + ' adicionado!');
-        });
-
-        // Abrir gaveta do pedido
-        function openCart() {
-          renderCart();
-          openOverlay('cartOverlay');
-        }
-        document.getElementById('btnHeaderCart').addEventListener('click', openCart);
-        document.getElementById('btnOpenCart').addEventListener('click', openCart);
-
-        // Alterar / remover itens na gaveta
-        document.getElementById('cartItemsList').addEventListener('click', e => {
-          const btn = e.target.closest('[data-cact]');
-          if (!btn) return;
-          const idx = Number(btn.dataset.idx);
-          const act = btn.dataset.cact;
-          if (!cart[idx]) return;
-          if (act === 'inc') cart[idx].qty++;
-          if (act === 'dec') {
-            cart[idx].qty--;
-            if (cart[idx].qty <= 0) cart.splice(idx, 1);
-          }
-          if (act === 'rem') cart.splice(idx, 1);
-          saveCart();
-          renderCart();
-          updateBottomAndHeader();
-          renderCatalog();
-        });
-
-        // Persistência dos dados do comprador
-        ['buyerName', 'buyerCourse', 'buyerWhats', 'paymentMethod', 'comissarioSelect', 'buyerNotes'].forEach(fid => {
-          const el = document.getElementById(fid);
-          const sync = () => {
-            buyer.buyerName = document.getElementById('buyerName').value;
-            buyer.buyerCourse = document.getElementById('buyerCourse').value;
-            buyer.buyerWhats = document.getElementById('buyerWhats').value;
-            buyer.paymentMethod = document.getElementById('paymentMethod').value;
-            buyer.comissarioKey = document.getElementById('comissarioSelect').value;
-            buyer.buyerNotes = document.getElementById('buyerNotes').value;
-            if (buyer.buyerName.trim()) {
-              document.getElementById('buyerNameError').classList.add('hidden');
-            }
-            if (isValidWhatsApp(buyer.buyerWhats)) {
-              document.getElementById('buyerWhatsError').classList.add('hidden');
-            }
-            saveBuyer();
-            refreshPdfPanel();
-          };
-          el.addEventListener('input', sync);
-          el.addEventListener('change', sync);
-        });
-
-        // Novo código
-        document.getElementById('btnNewCode').addEventListener('click', () => {
-          buyer.orderCode = generateOrderCode();
-          saveBuyer();
-          renderCart();
-          showToast('Novo código: ' + buyer.orderCode);
-        });
-
-        // Limpar pedido (2 cliques inline)
-        document.getElementById('btnClearCart').addEventListener('click', () => {
-          const btn = document.getElementById('btnClearCart');
-          if (!clearArmed) {
-            clearArmed = true;
-            btn.textContent = 'Confirmar limpeza?';
-            clearTimeout(clearTimer);
-            clearTimer = setTimeout(() => {
-              clearArmed = false;
-              btn.textContent = 'Limpar pedido';
-            }, 3500);
-          } else {
-            clearArmed = false;
-            clearTimeout(clearTimer);
-            btn.textContent = 'Limpar pedido';
-            cart = [];
-            lastGeneratedPdfFingerprint = '';
-            lastGeneratedPdfName = '';
-            buyer.orderCode = generateOrderCode();
-            saveCart();
-            saveBuyer();
-            renderCart();
-            updateBottomAndHeader();
-            renderCatalog();
-            showToast('Pedido limpo. Novo código gerado.');
-          }
-        });
-
-        // Copiar apenas o código do pedido
-        document.getElementById('btnCopyCode').addEventListener('click', () => {
-          copyText(buyer.orderCode, 'Código ' + buyer.orderCode + ' copiado!');
-        });
-
-        // Gerar e baixar PDF real do pedido
-        document.getElementById('btnDownloadPdf').addEventListener('click', downloadOrderPdf);
-
-        // Compartilhar PDF direto (Android/iOS compatível com Web Share API)
-        document.getElementById('btnSharePdf').addEventListener('click', shareOrderPdf);
-
-        // Abrir WhatsApp do comissário com mensagem curta referenciando o PDF
-        document.getElementById('btnSendWhats').addEventListener('click', () => {
-          if (!validateOrderReady()) return;
-          const comissario = getSelectedComissario();
-          const digits = comissario ? comissario.whats : '';
-          const msg = buildShortWhatsAppMessage();
-          const waUrl = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(msg);
-
-          if (!lastGeneratedPdfFingerprint || lastGeneratedPdfFingerprint !== getOrderFingerprint()) {
-            showToast('Dica: clique em "Gerar e Baixar PDF" para anexar na conversa.');
-          } else {
-            showToast('Anexe ' + lastGeneratedPdfName + ' na conversa!');
-          }
-          window.open(waUrl, '_blank', 'noopener');
-        });
-      });
-    })();
-  </script>
-</body>
-</html>
+          .replace(/[^\x20-\x7E\xA0-\xFF\u2013\u2014]/g,
