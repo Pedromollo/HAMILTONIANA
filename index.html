@@ -1096,8 +1096,9 @@
             <input type="text" id="buyerCourse" placeholder="Ex.: Física 2026/1" />
           </div>
           <div class="field">
-            <label for="buyerWhats">WhatsApp para retorno (opcional)</label>
-            <input type="tel" id="buyerWhats" placeholder="Ex.: (62) 99999-9999" autocomplete="tel" />
+            <label for="buyerWhats">WhatsApp para retorno *</label>
+            <input type="tel" id="buyerWhats" placeholder="Ex.: (62) 99999-9999" autocomplete="tel" inputmode="tel" required aria-required="true" />
+            <div class="error-text hidden" id="buyerWhatsError">Informe seu WhatsApp com DDD para gerar o PDF do pedido.</div>
           </div>
         </div>
 
@@ -2295,11 +2296,46 @@
         return doc;
       }
 
+      function isValidWhatsApp(raw) {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (digits.length < 10 || digits.length > 13) return false;
+        if (/^(\d)\1+$/.test(digits)) return false;
+        if (digits.length >= 12 && !digits.startsWith('55')) return false;
+        return true;
+      }
+
       function validateOrderReady() {
-        if (!buyer.buyerName.trim()) {
-          document.getElementById('buyerNameError').classList.remove('hidden');
+        const nameMissing = !buyer.buyerName.trim();
+        const whatsRaw = String(buyer.buyerWhats || '').trim();
+        const whatsDigits = whatsRaw.replace(/\D/g, '');
+        const whatsValid = isValidWhatsApp(whatsRaw);
+
+        const nameErrEl = document.getElementById('buyerNameError');
+        const whatsErrEl = document.getElementById('buyerWhatsError');
+
+        if (nameMissing) {
+          nameErrEl.classList.remove('hidden');
+        } else {
+          nameErrEl.classList.add('hidden');
+        }
+
+        if (!whatsValid) {
+          whatsErrEl.textContent = whatsDigits.length === 0
+            ? 'Informe seu WhatsApp com DDD para gerar o PDF do pedido.'
+            : 'Informe um número válido com DDD (ex.: (62) 99999-9999).';
+          whatsErrEl.classList.remove('hidden');
+        } else {
+          whatsErrEl.classList.add('hidden');
+        }
+
+        if (nameMissing) {
           document.getElementById('buyerName').focus();
           showToast('Informe seu nome completo.');
+          return false;
+        }
+        if (!whatsValid) {
+          document.getElementById('buyerWhats').focus();
+          showToast(whatsDigits.length === 0 ? 'Informe seu WhatsApp com DDD.' : 'Informe um WhatsApp válido com DDD.');
           return false;
         }
         if (cart.length === 0) {
@@ -2864,6 +2900,9 @@
             buyer.buyerNotes = document.getElementById('buyerNotes').value;
             if (buyer.buyerName.trim()) {
               document.getElementById('buyerNameError').classList.add('hidden');
+            }
+            if (isValidWhatsApp(buyer.buyerWhats)) {
+              document.getElementById('buyerWhatsError').classList.add('hidden');
             }
             saveBuyer();
             refreshPdfPanel();
